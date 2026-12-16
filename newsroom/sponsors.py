@@ -119,7 +119,7 @@ def _default_inventory() -> SponsorshipInventory:
             "Print-style broadsheet sponsorships read daily by developers building MCP servers, "
             "A2A protocols, coding agents, and autonomous runtimes."
         ),
-        contact_email=os.environ.get("CHRONICLE_AD_CONTACT_EMAIL", "sponsors@the-agent-chronicle.example").strip(),
+        contact_email=os.environ.get("CHRONICLE_AD_CONTACT_EMAIL", "ersenanavatan@gmail.com").strip(),
         booking_url=_safe_http_url(os.environ.get("CHRONICLE_STRIPE_CHECKOUT_URL", "")),
         booking_provider_label="Stripe Self-Serve Checkout",
         audience_summary="AI engineers, multi-agent systems architects, and open-source protocol builders.",

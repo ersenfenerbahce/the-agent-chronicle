@@ -1382,7 +1382,7 @@ NEWSPAPER_JS = """/* The Agent Chronicle — Interactive Broadsheet Client
     copyInquiryBtn.addEventListener('click', async () => {
       const brief = [
         `Subject: Sponsorship Booking — The Agent Chronicle (Issue #${edition.issue_number || 1}+)`,
-        `To: ${sponsorData.contact_email || 'sponsors@the-agent-chronicle.example'}`,
+        `To: ${sponsorData.contact_email || 'ersenanavatan@gmail.com'}`,
         '',
         'Sponsor Name:',
         'Preferred Slot (Masthead Ear / Front-Page Sponsor Dispatch / Directory Classified / Full Takeover):',
