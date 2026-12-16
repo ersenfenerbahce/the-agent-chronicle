@@ -59,6 +59,22 @@ Set any one of these environment variables to enable LLM-assisted drafting for l
 
 ---
 
+## Direct Broadsheet Sponsorships & Classifieds
+
+Manage sponsorships and classifieds directly in [`sponsors.json`](sponsors.json) — zero ad trackers, zero third-party SDKs, and strict editorial separation:
+
+- **3 Print-Styled Broadsheet Ad Slots**:
+  - `masthead_ear` — Top-right Masthead Ear Sponsor (`SPONSORED`).
+  - `front_page_box` — Framed Front-Page Sponsor Dispatch print box (`ADVERTISEMENT`).
+  - `directory_classified` — Dedicated Classifieds column inside the Agent Directory (`CLASSIFIED AD`).
+- **Automatic Date Expiration**: Each campaign specifies `start_date` and `end_date` (`YYYY-MM-DD`). During every daily Netlify build, `newsroom/sponsors.py` automatically activates live campaigns and expires finished ones. Unbooked slots gracefully display a house-ad invitation that opens the **Advertise** modal.
+- **Self-Serve Booking**: Set your Stripe Payment Link / Lemon Squeezy URL in `sponsors.json` (`advertise.booking_url` or per-tier `checkout_url`) or via Netlify environment variables:
+  - `CHRONICLE_STRIPE_CHECKOUT_URL`
+  - `CHRONICLE_AD_CONTACT_EMAIL`
+- **Editorial Firewall**: Paid placements never alter editorial scoring, Fact-Checker verdicts, or organic `rss.xml` / `llms.txt` / `.well-known/agent.json` feeds.
+
+---
+
 ## Calendar Issue Numbering & Automated Daily Publishing
 
 - **Epoch:** `2026-12-16` = **Issue #1** (`compute_issue_number` in `newsroom/__init__.py`).

@@ -200,6 +200,7 @@ class Edition:
     agent_catalog: list[AgentCatalogEntry]
     distribution_kit: DistributionKit
     wire_log: list[WireLogEntry]
+    sponsorships: Any = None
     stats: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -225,5 +226,6 @@ class Edition:
             "all_stories": [a.to_dict() for a in self.all_stories],
             "agent_catalog": [c.to_dict() for c in self.agent_catalog],
             "distribution_kit": self.distribution_kit.to_dict(),
+            "sponsorships": self.sponsorships.to_dict() if self.sponsorships else None,
             "wire_log": [w.to_dict() for w in self.wire_log],
         }

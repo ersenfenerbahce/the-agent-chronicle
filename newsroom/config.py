@@ -150,6 +150,7 @@ class NewsroomConfig:
     """Runtime settings for a single edition build."""
 
     output_dir: Path = field(default_factory=lambda: Path("site"))
+    sponsors_file: Path = field(default_factory=lambda: Path("sponsors.json"))
     edition_date: date = field(default_factory=lambda: datetime.now(timezone.utc).date())
     site_url: str = SITE_URL
     netlify_site_id: str = NETLIFY_SITE_ID
@@ -171,6 +172,7 @@ class NewsroomConfig:
         cls,
         *,
         output_dir: str | Path = "site",
+        sponsors_file: str | Path | None = None,
         edition_date_str: str | None = None,
         site_url: str | None = None,
         max_stories: int = 15,
@@ -189,8 +191,15 @@ class NewsroomConfig:
             or SITE_URL
         ).rstrip("/")
 
+        resolved_sponsors = Path(
+            sponsors_file
+            or os.environ.get("CHRONICLE_SPONSORS_FILE", "").strip()
+            or "sponsors.json"
+        )
+
         return cls(
             output_dir=Path(output_dir),
+            sponsors_file=resolved_sponsors,
             edition_date=parsed_date,
             site_url=resolved_url,
             max_stories=max(6, min(24, max_stories)),

@@ -48,6 +48,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Maximum number of fact-checked stories in the edition (default: 15).",
     )
     parser.add_argument(
+        "--sponsors-file",
+        default=None,
+        help="Path to sponsors.json configuration file (default: sponsors.json).",
+    )
+    parser.add_argument(
         "--offline",
         action="store_true",
         help="Run using deterministic offline seed leads (no external HTTP calls).",
@@ -63,6 +68,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     config = NewsroomConfig.from_env(
         output_dir=args.output_dir,
+        sponsors_file=args.sponsors_file,
         edition_date_str=args.edition_date,
         site_url=args.site_url,
         max_stories=args.max_stories,

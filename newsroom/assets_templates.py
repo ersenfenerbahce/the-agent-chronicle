@@ -887,6 +887,229 @@ a:hover {
   margin-top: 10px;
 }
 
+/* Direct Broadsheet Sponsorships & Classifieds */
+.ear-sponsor {
+  border: 1px solid var(--rule-strong);
+  background: #f6efe0;
+}
+
+.ear-sponsor-cta {
+  display: inline-block;
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--crimson);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.sponsor-box {
+  margin: 0 0 18px;
+  padding: 15px 16px;
+  background: #f5eedf;
+  border: 1px solid var(--rule-strong);
+  outline: 1px solid var(--rule);
+  outline-offset: -5px;
+  position: relative;
+}
+
+.sponsor-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.sponsor-pill {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 2px 6px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.07em;
+}
+
+.sponsor-box-headline {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 1.14rem;
+  line-height: 1.22;
+  color: var(--ink);
+}
+
+.sponsor-box-copy {
+  margin: 0 0 12px;
+  font-size: 0.89rem;
+  line-height: 1.44;
+  color: var(--ink-soft);
+}
+
+.sponsor-box-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.sponsor-byline {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--ink-muted);
+}
+
+.directory-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(270px, 0.95fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.classifieds-column {
+  background: var(--paper-tint);
+  border: 1px solid var(--rule-strong);
+  border-top: 4px double var(--rule-strong);
+  padding: 16px 18px;
+}
+
+.classifieds-heading {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 1.24rem;
+  line-height: 1.15;
+}
+
+.classifieds-sub {
+  margin: 0 0 14px;
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--crimson);
+}
+
+.classified-item {
+  padding: 12px 0;
+  border-top: 1px dashed var(--rule-strong);
+}
+
+.classified-item h4 {
+  margin: 4px 0 5px;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  line-height: 1.25;
+}
+
+.classified-item p {
+  margin: 0 0 8px;
+  font-size: 0.87rem;
+  color: var(--ink-soft);
+}
+
+.classifieds-firewall {
+  margin: 14px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  line-height: 1.42;
+}
+
+.media-kit-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0 18px;
+}
+
+.kit-stat {
+  background: var(--paper-tint);
+  border: 1px solid var(--rule);
+  padding: 10px 12px;
+}
+
+.kit-stat-val {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.kit-stat-lbl {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.tier-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.tier-card {
+  border: 1px solid var(--rule-strong);
+  background: #fdfaf3;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tier-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.tier-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+}
+
+.tier-price {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--crimson);
+}
+
+.tier-specs {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+}
+
+.firewall-note {
+  padding: 12px 14px;
+  background: var(--paper-tint);
+  border-left: 3px solid var(--emerald);
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  margin-top: 12px;
+}
+
 .is-hidden-search {
   display: none !important;
 }
@@ -902,8 +1125,13 @@ a:hover {
   .front-grid,
   .lead-body-columns,
   .lower-split,
-  .colophon {
+  .colophon,
+  .directory-layout,
+  .tier-grid {
     grid-template-columns: 1fr;
+  }
+  .media-kit-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .lead-article,
   .column-pane,
@@ -1135,6 +1363,43 @@ NEWSPAPER_JS = """/* The Agent Chronicle — Interactive Broadsheet Client
   const openWireBtn = document.getElementById('open-wire-btn');
   if (openWireBtn) {
     openWireBtn.addEventListener('click', () => openModal(wireModal));
+  }
+
+  // Advertise / Media Kit Modal
+  const advertiseModal = document.getElementById('advertise-modal');
+  const copyInquiryBtn = document.getElementById('copy-sponsor-inquiry-btn');
+  const inquiryStatus = document.getElementById('sponsor-inquiry-status');
+  const sponsorData = edition.sponsorships || {};
+
+  document.querySelectorAll('[data-open-advertise]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (inquiryStatus) inquiryStatus.textContent = '';
+      openModal(advertiseModal);
+    });
+  });
+
+  if (copyInquiryBtn) {
+    copyInquiryBtn.addEventListener('click', async () => {
+      const brief = [
+        `Subject: Sponsorship Booking — The Agent Chronicle (Issue #${edition.issue_number || 1}+)`,
+        `To: ${sponsorData.contact_email || 'sponsors@the-agent-chronicle.example'}`,
+        '',
+        'Sponsor Name:',
+        'Preferred Slot (Masthead Ear / Front-Page Sponsor Dispatch / Directory Classified / Full Takeover):',
+        'Desired Start & End Dates (YYYY-MM-DD):',
+        'Headline (max 120 chars):',
+        'Copy (max 200 chars):',
+        'Destination URL (https://...):',
+        '',
+        `Live site: ${edition.site_url || 'https://the-agent-chronicle.netlify.app'}`,
+      ].join('\\n');
+      try {
+        await navigator.clipboard.writeText(brief);
+        if (inquiryStatus) inquiryStatus.textContent = 'Booking template copied to clipboard.';
+      } catch (_err) {
+        if (inquiryStatus) inquiryStatus.textContent = 'Use the Email Sponsorship Desk button to send your brief.';
+      }
+    });
   }
 })();
 """

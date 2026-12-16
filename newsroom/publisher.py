@@ -11,12 +11,14 @@ import html
 import json
 from pathlib import Path
 from typing import Any
+import urllib.parse
 import xml.etree.ElementTree as ET
 
 from . import VERSION
 from .assets_templates import NEWSPAPER_CSS, NEWSPAPER_JS
 from .config import NewsroomConfig
 from .models import AgentCatalogEntry, Article, Edition, WireLogEntry
+from .sponsors import SponsorshipInventory, _default_inventory
 
 
 def _now_iso() -> str:
@@ -175,6 +177,12 @@ class BroadsheetPublisherAgent:
         research_html = "\n".join(self._render_research_card(art) for art in edition.research_stories)
         wire_entries_html = "\n".join(self._render_wire_entry(w) for w in edition.wire_log)
 
+        sponsorships: SponsorshipInventory = edition.sponsorships or _default_inventory()
+        masthead_ear_html = self._render_masthead_ear_sponsor(sponsorships)
+        front_page_ad_html = self._render_front_page_sponsor_box(sponsorships)
+        classifieds_html = self._render_directory_classifieds(sponsorships)
+        advertise_modal_html = self._render_advertise_modal(edition, sponsorships)
+
         stats = edition.stats
         metrics_ear = (
             f"{stats.get('leads_scouted', 0)} leads scouted &middot; "
@@ -220,6 +228,8 @@ class BroadsheetPublisherAgent:
         <span class="sep">|</span>
         <button id="open-promo-btn" class="utility-link" type="button">Editor&apos;s Promo Desk</button>
         <span class="sep">|</span>
+        <button id="open-advertise-btn" class="utility-link" type="button" data-open-advertise>Advertise</button>
+        <span class="sep">|</span>
         <a class="utility-link" href="llms.txt" target="_blank" rel="noopener">llms.txt</a>
         <span class="sep">|</span>
         <a class="utility-link" href=".well-known/agent.json" target="_blank" rel="noopener">A2A Card</a>
@@ -241,10 +251,7 @@ class BroadsheetPublisherAgent:
           <p class="masthead-motto">&ldquo;{_esc(edition.publication_motto)}&rdquo;</p>
           <p class="masthead-credit">{_esc(edition.copyright_notice)}</p>
         </div>
-        <div class="ear-box ear-right">
-          <span class="ear-label">PRICE &amp; PROTOCOL</span>
-          <p>Free Forever &middot; Open RSS, llms.txt &amp; A2A Ready &middot; Zero-Hallucination Fact Desk</p>
-        </div>
+        {masthead_ear_html}
       </div>
     </header>
 
@@ -300,7 +307,8 @@ class BroadsheetPublisherAgent:
           </div>
         </article>
 
-        <aside class="wire-rail" aria-label="Daily Agent Wire Briefs">
+        <aside class="wire-rail" aria-label="Sponsor Dispatch and Daily Agent Wire Briefs">
+          {front_page_ad_html}
           <h2 class="wire-rail-title">Daily Agent Wire Briefs</h2>
           {wire_briefs_html}
         </aside>
@@ -344,8 +352,11 @@ class BroadsheetPublisherAgent:
         Every agent runtime and live <code>llms.txt</code> manifest listed below was inspected directly by the
         Field Investigator &amp; Agent Interviewer and sanitized through our Prompt-Injection Quarantine prior to publication.
       </p>
-      <div class="directory-grid" id="directory-grid">
-        {directory_html}
+      <div class="directory-layout">
+        <div class="directory-grid" id="directory-grid">
+          {directory_html}
+        </div>
+        {classifieds_html}
       </div>
     </section>
 
@@ -372,7 +383,7 @@ class BroadsheetPublisherAgent:
       </div>
       <p class="view-intro">
         Complete transparent trace of every scout, quarantine guard, field investigator, editor, journalist,
-        fact-checker, distribution desk, and publisher agent that produced Issue #{edition.issue_number}.
+        fact-checker, distribution desk, sponsorship desk, and publisher agent that produced Issue #{edition.issue_number}.
       </p>
       <div class="wire-table-wrap">
         <div class="wire-log-list">
@@ -392,6 +403,7 @@ class BroadsheetPublisherAgent:
         <p class="colophon-copyright">{_esc(edition.copyright_notice)}</p>
       </div>
       <div class="colophon-links">
+        <button class="utility-link" type="button" data-open-advertise>Advertise / Media Kit</button>
         <a href="rss.xml" target="_blank" rel="noopener">RSS 2.0</a>
         <a href="llms.txt" target="_blank" rel="noopener">llms.txt</a>
         <a href=".well-known/agent.json" target="_blank" rel="noopener">A2A agent.json</a>
@@ -452,11 +464,235 @@ class BroadsheetPublisherAgent:
     </div>
   </div>
 
+  {advertise_modal_html}
+
   <script id="chronicle-edition-data" type="application/json">{inline_edition_json}</script>
   <script src="assets/newspaper.js"></script>
 </body>
 </html>
 """
+
+    @staticmethod
+    def _render_masthead_ear_sponsor(sponsorships: SponsorshipInventory) -> str:
+        ad = sponsorships.masthead_ear
+        if ad:
+            return f"""
+        <div class="ear-box ear-right ear-sponsor" role="complementary" aria-label="Masthead Sponsor">
+          <span class="ear-label">{_esc(ad.badge)} &middot; {_esc(ad.sponsor_name)}</span>
+          <p><strong>{_esc(ad.headline)}</strong></p>
+          <p><a href="{_esc(ad.cta_url)}" target="_blank" rel="noopener sponsored">{_esc(ad.cta_label)} &rarr;</a></p>
+        </div>
+            """
+        return """
+        <div class="ear-box ear-right">
+          <span class="ear-label">PRICE &amp; PROTOCOL</span>
+          <p>Free Forever &middot; Open RSS, llms.txt &amp; A2A Ready &middot; Zero-Hallucination Fact Desk</p>
+          <button class="ear-sponsor-cta" type="button" data-open-advertise>Sponsor this ear &rarr;</button>
+        </div>
+        """
+
+    @staticmethod
+    def _render_front_page_sponsor_box(sponsorships: SponsorshipInventory) -> str:
+        ad = sponsorships.front_page_box
+        if ad:
+            return f"""
+          <aside class="sponsor-box" aria-label="Front-Page Sponsor Dispatch">
+            <div class="sponsor-label-row">
+              <span class="sponsor-pill">{_esc(ad.badge)}</span>
+              <span>SPONSOR DISPATCH</span>
+            </div>
+            <h3 class="sponsor-box-headline">{_esc(ad.headline)}</h3>
+            <p class="sponsor-box-copy">{_esc(ad.copy)}</p>
+            <div class="sponsor-box-footer">
+              <span class="sponsor-byline">Presented by {_esc(ad.sponsor_name)}</span>
+              <a class="btn-read" href="{_esc(ad.cta_url)}" target="_blank" rel="noopener sponsored">{_esc(ad.cta_label)} &rarr;</a>
+            </div>
+          </aside>
+            """
+        return """
+          <aside class="sponsor-box" aria-label="Sponsorship Opportunity">
+            <div class="sponsor-label-row">
+              <span class="sponsor-pill">ADVERTISEMENT</span>
+              <span>SPONSOR DISPATCH &middot; OPEN SLOT</span>
+            </div>
+            <h3 class="sponsor-box-headline">Put Your Agent Tooling on the Front Page</h3>
+            <p class="sponsor-box-copy">
+              Reach AI engineers building MCP servers, A2A agents, and autonomous runtimes with a clean,
+              zero-tracker print broadsheet placement.
+            </p>
+            <div class="sponsor-box-footer">
+              <span class="sponsor-byline">Direct Broadsheet Sponsorships</span>
+              <button class="btn-read" type="button" data-open-advertise>Reserve Slot &rarr;</button>
+            </div>
+          </aside>
+        """
+
+    @staticmethod
+    def _render_directory_classifieds(sponsorships: SponsorshipInventory) -> str:
+        items_html: list[str] = []
+        for ad in sponsorships.directory_classifieds:
+            tags_html = "".join(
+                f'<span class="badge badge-protocol">{_esc(t)}</span>' for t in ad.tags
+            )
+            items_html.append(
+                f"""
+          <article class="classified-item">
+            <div class="sponsor-label-row" style="margin-bottom:4px;">
+              <span class="sponsor-pill">{_esc(ad.badge)}</span>
+              <span>{_esc(ad.sponsor_name)}</span>
+            </div>
+            <h4><a href="{_esc(ad.cta_url)}" target="_blank" rel="noopener sponsored">{_esc(ad.headline)}</a></h4>
+            <p>{_esc(ad.copy)}</p>
+            <div class="meta-chips" style="margin-top:4px;margin-bottom:8px;">{tags_html}</div>
+            <a class="btn-secondary" href="{_esc(ad.cta_url)}" target="_blank" rel="noopener sponsored">{_esc(ad.cta_label)} &rarr;</a>
+          </article>
+                """
+            )
+
+        if not items_html:
+            items_html.append(
+                """
+          <article class="classified-item">
+            <div class="sponsor-label-row" style="margin-bottom:4px;">
+              <span class="sponsor-pill">CLASSIFIED AD</span>
+              <span>OPEN PLACEMENT</span>
+            </div>
+            <h4>List Your Agent SDK, MCP Server, or Eval Suite Here</h4>
+            <p>
+              Weekly print-style classified placements inside the Agent Directory. No trackers,
+              strict editorial separation, automatic daily rebuild scheduling.
+            </p>
+            <button class="btn-read" type="button" data-open-advertise>Post a Classified Ad &rarr;</button>
+          </article>
+                """
+            )
+        else:
+            items_html.append(
+                """
+          <div class="classified-item" style="padding-bottom:0;">
+            <button class="btn-secondary" type="button" data-open-advertise>+ Book a Classified Slot</button>
+          </div>
+                """
+            )
+
+        return f"""
+        <aside class="classifieds-column" aria-label="Sponsored Agent Classifieds">
+          <h3 class="classifieds-heading">Broadsheet Classifieds</h3>
+          <p class="classifieds-sub">Paid Listings &middot; Clearly Separated From Editorial</p>
+          {"".join(items_html)}
+          <p class="classifieds-firewall">{_esc(sponsorships.editorial_firewall)}</p>
+        </aside>
+        """
+
+    @staticmethod
+    def _render_advertise_modal(edition: Edition, sponsorships: SponsorshipInventory) -> str:
+        mailto_subject = urllib.parse.quote(
+            f"Sponsorship Inquiry — {edition.publication_name} (Issue #{edition.issue_number}+)"
+        )
+        mailto_body = urllib.parse.quote(
+            "Sponsor Name:\n"
+            "Preferred Slot (Masthead Ear / Front-Page Sponsor Dispatch / Directory Classified / Full Takeover):\n"
+            "Desired Start & End Dates (YYYY-MM-DD):\n"
+            "Headline (max 120 chars):\n"
+            "Copy (max 200 chars):\n"
+            "Destination URL (https://...):\n"
+        )
+        mailto_href = f"mailto:{sponsorships.contact_email}?subject={mailto_subject}&body={mailto_body}"
+
+        tier_cards: list[str] = []
+        for tier in sponsorships.tiers:
+            if tier.checkout_url:
+                action_html = (
+                    f'<a class="btn-read" href="{_esc(tier.checkout_url)}" target="_blank" '
+                    f'rel="noopener">Book via {_esc(sponsorships.booking_provider_label)} &rarr;</a>'
+                )
+            else:
+                tier_subject = urllib.parse.quote(
+                    f"Book {tier.name} ({tier.price}) — {edition.publication_name}"
+                )
+                tier_mailto = f"mailto:{sponsorships.contact_email}?subject={tier_subject}&body={mailto_body}"
+                action_html = (
+                    f'<a class="btn-secondary" href="{_esc(tier_mailto)}">Reserve { _esc(tier.name) } &rarr;</a>'
+                )
+
+            tier_cards.append(
+                f"""
+          <div class="tier-card">
+            <div>
+              <div class="tier-head">
+                <h4 class="tier-name">{_esc(tier.name)}</h4>
+                <span class="tier-price">{_esc(tier.price)}</span>
+              </div>
+              <div class="mono-meta" style="font-size:0.68rem;">{_esc(tier.cadence)}</div>
+              <p class="tier-specs">{_esc(tier.specs)}</p>
+            </div>
+            <div>{action_html}</div>
+          </div>
+                """
+            )
+
+        primary_checkout_btn = (
+            f'<a class="btn-read" href="{_esc(sponsorships.booking_url)}" target="_blank" '
+            f'rel="noopener">Self-Serve Checkout ({_esc(sponsorships.booking_provider_label)}) &rarr;</a>'
+            if sponsorships.booking_url
+            else f'<a class="btn-read" href="{_esc(mailto_href)}">Email Sponsorship Desk &rarr;</a>'
+        )
+
+        return f"""
+  <!-- Self-Serve Advertise & Media Kit Modal -->
+  <div id="advertise-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="advertise-modal-title">
+    <div class="modal-sheet modal-wide">
+      <div class="modal-topbar">
+        <span id="advertise-modal-title">Advertise &amp; Direct Broadsheet Sponsorships — Media Kit</span>
+        <button class="modal-close" type="button" data-close-modal>Close [ESC]</button>
+      </div>
+      <div class="modal-body">
+        <div class="kicker-row">
+          <span class="section-tag">DIRECT PRINT-STYLE SPONSORSHIPS</span>
+          <span class="badge badge-verified">ZERO TRACKERS</span>
+          <span class="badge badge-protocol">AUTO-SCHEDULED DAILY</span>
+        </div>
+        <h2 class="modal-article-title" style="font-size:1.65rem;">{_esc(sponsorships.headline)}</h2>
+        <p class="lead-dek" style="font-size:1rem;">{_esc(sponsorships.subheadline)}</p>
+
+        <div class="media-kit-stats">
+          <div class="kit-stat">
+            <span class="kit-stat-val">Issue #{edition.issue_number}</span>
+            <span class="kit-stat-lbl">Daily Broadsheet</span>
+          </div>
+          <div class="kit-stat">
+            <span class="kit-stat-val">5 Beats</span>
+            <span class="kit-stat-lbl">GitHub · HN · arXiv · RSS · llms.txt</span>
+          </div>
+          <div class="kit-stat">
+            <span class="kit-stat-val">{len(edition.all_stories)} Stories</span>
+            <span class="kit-stat-lbl">Fact-Checked Daily</span>
+          </div>
+          <div class="kit-stat">
+            <span class="kit-stat-val">100%</span>
+            <span class="kit-stat-lbl">Ad-Blocker Friendly Static HTML</span>
+          </div>
+        </div>
+
+        <h3 class="sidebar-heading">Sponsorship Slots &amp; Rates</h3>
+        <div class="tier-grid">
+          {"".join(tier_cards)}
+        </div>
+
+        <div class="promo-actions" style="flex-wrap:wrap;">
+          {primary_checkout_btn}
+          <a class="btn-secondary" href="{_esc(mailto_href)}">Email {_esc(sponsorships.contact_email)}</a>
+          <button id="copy-sponsor-inquiry-btn" class="btn-secondary" type="button">Copy Booking Template</button>
+          <span id="sponsor-inquiry-status" class="mono-meta" style="font-size:0.74rem;"></span>
+        </div>
+
+        <div class="firewall-note">
+          <strong>Editorial Firewall Guarantee:</strong> {_esc(sponsorships.editorial_firewall)}
+        </div>
+      </div>
+    </div>
+  </div>
+        """
 
     @staticmethod
     def _search_blob(art: Article) -> str:

@@ -28,6 +28,7 @@ from .llm import EditorialLLMClient
 from .models import Edition, WireLogEntry
 from .publisher import BroadsheetPublisherAgent
 from .scouts import run_all_scouts
+from .sponsors import load_sponsorships
 
 
 def format_edition_date(config: NewsroomConfig) -> str:
@@ -91,6 +92,10 @@ def run_newsroom_pipeline(config: NewsroomConfig) -> tuple[Edition, list[Path]]:
     )
     wire_log.append(dist_log)
 
+    # Stage 6b: Direct Broadsheet Sponsorships & Classifieds (strict editorial firewall)
+    sponsorships, sponsor_log = load_sponsorships(config.sponsors_file, config.edition_date)
+    wire_log.append(sponsor_log)
+
     generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     quarantined_total = sum(1 for d in dossiers.values() if d.quarantine.threat_level == "quarantined")
     verified_total = sum(1 for a in verified_articles if a.fact_check_status == "Verified")
@@ -116,6 +121,7 @@ def run_newsroom_pipeline(config: NewsroomConfig) -> tuple[Edition, list[Path]]:
         all_stories=verified_articles,
         agent_catalog=agent_catalog,
         distribution_kit=dist_kit,
+        sponsorships=sponsorships,
         wire_log=wire_log,
         stats={
             "leads_scouted": len(leads),
@@ -123,6 +129,7 @@ def run_newsroom_pipeline(config: NewsroomConfig) -> tuple[Edition, list[Path]]:
             "stories_verified": verified_total,
             "agents_cataloged": len(agent_catalog),
             "quarantined_payloads": quarantined_total,
+            "active_sponsors": sponsorships.active_count,
             "agents_in_pipeline": len(wire_log) + 1,
         },
     )

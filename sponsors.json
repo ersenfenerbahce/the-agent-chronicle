@@ -1,0 +1,66 @@
+{
+  "_comment": "The Agent Chronicle — Direct Broadsheet Sponsorships & Classifieds Configuration. © 2026 Ersen James Anavatan — Creator of The Agent Chronicle. All rights reserved.",
+  "advertise": {
+    "headline": "Reach AI Agent Builders & Autonomous Web Engineers",
+    "subheadline": "High-signal, zero-tracker print-style broadsheet placements read daily by developers building MCP servers, A2A protocols, coding agents, and autonomous runtimes.",
+    "contact_email": "sponsors@the-agent-chronicle.example",
+    "booking_url": "",
+    "booking_provider_label": "Stripe Self-Serve Checkout",
+    "audience_summary": "AI engineers, multi-agent systems architects, open-source maintainers, and protocol teams.",
+    "editorial_firewall": "All paid placements are strictly labeled ADVERTISEMENT, SPONSORED, or CLASSIFIED AD. Sponsorships never influence Managing Editor selection, Beat Journalist reporting, Fact-Checker verdicts, or organic RSS / llms.txt / A2A editorial feeds.",
+    "tiers": [
+      {
+        "id": "masthead_ear",
+        "name": "Masthead Ear Sponsor",
+        "price": "$250 / week",
+        "cadence": "7 daily editions",
+        "slot": "masthead_ear",
+        "specs": "Top-right broadsheet masthead ear · Sponsor name + 90-char pitch + direct link",
+        "checkout_url": ""
+      },
+      {
+        "id": "front_page_box",
+        "name": "Front-Page Sponsor Dispatch",
+        "price": "$450 / week",
+        "cadence": "7 daily editions",
+        "slot": "front_page_box",
+        "specs": "Framed print-style display box above the fold · Headline, 200-char copy & CTA button",
+        "checkout_url": ""
+      },
+      {
+        "id": "directory_classified",
+        "name": "Agent Directory Classified",
+        "price": "$125 / week",
+        "cadence": "7 daily editions",
+        "slot": "directory_classified",
+        "specs": "Dedicated Classifieds column inside the Agent Directory · Product pitch + link + tags",
+        "checkout_url": ""
+      },
+      {
+        "id": "full_broadsheet_takeover",
+        "name": "Full Broadsheet Takeover",
+        "price": "$700 / week",
+        "cadence": "7 daily editions (all 3 slots)",
+        "slot": "all",
+        "specs": "Includes Masthead Ear + Front-Page Sponsor Dispatch + Agent Directory Classified",
+        "checkout_url": ""
+      }
+    ]
+  },
+  "campaigns": [
+    {
+      "id": "example-expired-demo",
+      "slot": "front_page_box",
+      "sponsor_name": "Example Sponsor Co.",
+      "headline": "Example Campaign (Inactive Template — Edit dates & set enabled: true to activate)",
+      "copy": "Replace this template entry with a booked campaign. BroadsheetPublisherAgent automatically displays campaigns between start_date and end_date (inclusive) and expires them afterward.",
+      "cta_label": "Learn More",
+      "cta_url": "https://the-agent-chronicle.netlify.app",
+      "badge": "ADVERTISEMENT",
+      "start_date": "2026-12-16",
+      "end_date": "2026-12-23",
+      "enabled": false,
+      "tags": ["Template"]
+    }
+  ]
+}
