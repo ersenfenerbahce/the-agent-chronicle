@@ -1,0 +1,127 @@
+# The Agent Chronicle — Daily Automated Netlify Rebuild Workflow
+# Live Site: https://the-agent-chronicle.netlify.app (Site ID: f6696d0a-a7c9-48da-883f-16a00bcbb591)
+# Scheduled daily at 5:00 AM PT (13:00 UTC), skipping 2026-12-16 so Issue #2 publishes on 2026-12-17.
+# Calendar-based issue numbering starts at 2026-12-16 (Issue #1).
+# © 2026 Ersen James Anavatan — Creator of The Agent Chronicle. All rights reserved.
+
+name: Netlify Daily Rebuild
+
+on:
+  schedule:
+    # 5:00 AM Pacific Standard Time (PST, UTC-8) = 13:00 UTC daily
+    - cron: "0 13 * * *"
+  workflow_dispatch:
+    inputs:
+      edition_date:
+        description: "Optional YYYY-MM-DD override for calendar issue number (default: today UTC)"
+        required: false
+        default: ""
+      force_publish:
+        description: "Bypass the 2026-12-16 skip guard on manual runs"
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: netlify-daily-rebuild
+  cancel-in-progress: false
+
+env:
+  NETLIFY_SITE_ID: "f6696d0a-a7c9-48da-883f-16a00bcbb591"
+  CHRONICLE_SITE_URL: "https://the-agent-chronicle.netlify.app"
+
+jobs:
+  daily-rebuild:
+    name: Publish Daily Broadsheet Edition
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check launch-day skip guard (skip 2026-12-16 so Issue #2 publishes on 2026-12-17)
+        id: guard
+        shell: bash
+        run: |
+          UTC_DATE="$(date -u +%Y-%m-%d)"
+          PT_DATE="$(TZ=America/Los_Angeles date +%Y-%m-%d)"
+          TARGET_DATE="${{ inputs.edition_date }}"
+          if [[ -z "$TARGET_DATE" ]]; then
+            TARGET_DATE="$UTC_DATE"
+          fi
+          echo "edition_date=$TARGET_DATE" >> "$GITHUB_OUTPUT"
+          echo "UTC date: $UTC_DATE | PT date: $PT_DATE | Target edition date: $TARGET_DATE"
+
+          if [[ "${{ github.event_name }}" == "schedule" && ( "$UTC_DATE" == "2026-12-16" || "$PT_DATE" == "2026-12-16" ) ]]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Skipping scheduled rebuild on 2026-12-16 so Issue #2 publishes cleanly on 2026-12-17."
+          elif [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.force_publish }}" != "true" && "$TARGET_DATE" == "2026-12-16" ]]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Skipping manual rebuild for 2026-12-16 because force_publish is false."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.guard.outputs.skip != 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        if: steps.guard.outputs.skip != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run unit tests & build daily edition
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          CHRONICLE_DATE: ${{ steps.guard.outputs.edition_date }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          python3 -m unittest discover -s tests -v
+          python3 run_newsroom.py --output-dir site --date "$CHRONICLE_DATE" --site-url "$CHRONICLE_SITE_URL"
+
+      - name: Trigger Netlify rebuild or deploy site/
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          NETLIFY_BUILD_HOOK_URL: ${{ secrets.NETLIFY_BUILD_HOOK_URL }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${NETLIFY_BUILD_HOOK_URL:-}" ]]; then
+            echo "Triggering Netlify build hook for Issue date ${{ steps.guard.outputs.edition_date }}..."
+            curl -fsSL -X POST -d '{}' "$NETLIFY_BUILD_HOOK_URL"
+            echo "Netlify build hook triggered successfully."
+          elif [[ -n "${NETLIFY_AUTH_TOKEN:-}" ]]; then
+            echo "Deploying built site/ directly to Netlify site ${NETLIFY_SITE_ID} via zip deploy API..."
+            python3 - <<'PY'
+          import os, pathlib, urllib.request, zipfile
+
+          site_dir = pathlib.Path("site")
+          zip_path = pathlib.Path("site-deploy.zip")
+          with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+              for path in sorted(site_dir.rglob("*")):
+                  if path.is_file():
+                      zf.write(path, path.relative_to(site_dir).as_posix())
+
+          site_id = os.environ["NETLIFY_SITE_ID"]
+          token = os.environ["NETLIFY_AUTH_TOKEN"]
+          req = urllib.request.Request(
+              f"https://api.netlify.com/api/v1/sites/{site_id}/deploys",
+              data=zip_path.read_bytes(),
+              headers={
+                  "Authorization": f"Bearer {token}",
+                  "Content-Type": "application/zip",
+              },
+              method="POST",
+          )
+          with urllib.request.urlopen(req, timeout=60) as resp:
+              print(f"Netlify deploy API responded HTTP {resp.status}")
+          PY
+          else
+            echo "::warning::Neither NETLIFY_BUILD_HOOK_URL nor NETLIFY_AUTH_TOKEN secret is set. Built site/ verified locally without remote deploy."
+          fi

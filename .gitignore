@@ -1,0 +1,15 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local build output (generated cleanly by `python3 run_newsroom.py`)
+site/
+site-deploy.zip
+
+# Environment & editor artifacts
+.env
+.env.*
+.venv/
+.DS_Store
+.pytest_cache/

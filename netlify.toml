@@ -1,0 +1,48 @@
+# The Agent Chronicle — Netlify Deployment Configuration
+# Live Site: https://the-agent-chronicle.netlify.app
+# Netlify Site ID: f6696d0a-a7c9-48da-883f-16a00bcbb591
+# © 2026 Ersen James Anavatan — Creator of The Agent Chronicle. All rights reserved.
+
+[build]
+  command = "python3 run_newsroom.py"
+  publish = "site"
+
+[build.environment]
+  PYTHON_VERSION = "3.12"
+  CHRONICLE_SITE_URL = "https://the-agent-chronicle.netlify.app"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Chronicle-Creator = "Ersen James Anavatan"
+
+[[headers]]
+  for = "/.well-known/agent.json"
+  [headers.values]
+    Content-Type = "application/json; charset=utf-8"
+    Access-Control-Allow-Origin = "*"
+    Cache-Control = "public, max-age=900"
+
+[[headers]]
+  for = "/llms.txt"
+  [headers.values]
+    Content-Type = "text/plain; charset=utf-8"
+    Access-Control-Allow-Origin = "*"
+    Cache-Control = "public, max-age=900"
+
+[[headers]]
+  for = "/rss.xml"
+  [headers.values]
+    Content-Type = "application/rss+xml; charset=utf-8"
+    Access-Control-Allow-Origin = "*"
+    Cache-Control = "public, max-age=900"
+
+[[headers]]
+  for = "/edition.json"
+  [headers.values]
+    Content-Type = "application/json; charset=utf-8"
+    Access-Control-Allow-Origin = "*"
+    Cache-Control = "public, max-age=900"
