@@ -97,30 +97,63 @@ jobs:
             curl -fsSL -X POST -d '{}' "$NETLIFY_BUILD_HOOK_URL"
             echo "Netlify build hook triggered successfully."
           elif [[ -n "${NETLIFY_AUTH_TOKEN:-}" ]]; then
-            echo "Deploying built site/ directly to Netlify site ${NETLIFY_SITE_ID} via zip deploy API..."
+            echo "Deploying built site/ to Netlify site ${NETLIFY_SITE_ID} via File Digest API (preserves .well-known/agent.json)..."
             python3 - <<'PY'
-          import os, pathlib, urllib.request, zipfile
+          import hashlib, json, os, pathlib, time, urllib.request
 
           site_dir = pathlib.Path("site")
-          zip_path = pathlib.Path("site-deploy.zip")
-          with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-              for path in sorted(site_dir.rglob("*")):
-                  if path.is_file():
-                      zf.write(path, path.relative_to(site_dir).as_posix())
-
           site_id = os.environ["NETLIFY_SITE_ID"]
           token = os.environ["NETLIFY_AUTH_TOKEN"]
+
+          files_sha = {}
+          sha_to_path = {}
+          for path in sorted(site_dir.rglob("*")):
+              if path.is_file():
+                  rel = "/" + path.relative_to(site_dir).as_posix()
+                  digest = hashlib.sha1(path.read_bytes()).hexdigest()
+                  files_sha[rel] = digest
+                  sha_to_path[digest] = (rel, path)
+
           req = urllib.request.Request(
               f"https://api.netlify.com/api/v1/sites/{site_id}/deploys",
-              data=zip_path.read_bytes(),
+              data=json.dumps({"files": files_sha}).encode("utf-8"),
               headers={
                   "Authorization": f"Bearer {token}",
-                  "Content-Type": "application/zip",
+                  "Content-Type": "application/json",
               },
               method="POST",
           )
-          with urllib.request.urlopen(req, timeout=60) as resp:
-              print(f"Netlify deploy API responded HTTP {resp.status}")
+          with urllib.request.urlopen(req, timeout=30) as resp:
+              deploy = json.loads(resp.read().decode("utf-8"))
+
+          deploy_id = deploy["id"]
+          for sha in deploy.get("required") or []:
+              rel, path = sha_to_path[sha]
+              up_req = urllib.request.Request(
+                  f"https://api.netlify.com/api/v1/deploys/{deploy_id}/files{rel}",
+                  data=path.read_bytes(),
+                  headers={
+                      "Authorization": f"Bearer {token}",
+                      "Content-Type": "application/octet-stream",
+                  },
+                  method="PUT",
+              )
+              with urllib.request.urlopen(up_req, timeout=30) as uresp:
+                  print(f"Uploaded {rel} -> HTTP {uresp.status}")
+
+          for _ in range(20):
+              chk = urllib.request.Request(
+                  f"https://api.netlify.com/api/v1/deploys/{deploy_id}",
+                  headers={"Authorization": f"Bearer {token}"},
+              )
+              with urllib.request.urlopen(chk, timeout=15) as r:
+                  state = json.loads(r.read().decode("utf-8")).get("state")
+              if state == "ready":
+                  print(f"Netlify deploy {deploy_id} is ready.")
+                  break
+              if state == "error":
+                  raise SystemExit(f"Netlify deploy {deploy_id} failed.")
+              time.sleep(1.5)
           PY
           else
             echo "::warning::Neither NETLIFY_BUILD_HOOK_URL nor NETLIFY_AUTH_TOKEN secret is set. Built site/ verified locally without remote deploy."
