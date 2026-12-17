@@ -9,6 +9,14 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 import os
 from pathlib import Path
+from zoneinfo import ZoneInfo
+
+PACIFIC_TZ = ZoneInfo("America/Los_Angeles")
+
+
+def today_pacific() -> date:
+    """Return today's calendar date in Pacific Time (America/Los_Angeles)."""
+    return datetime.now(PACIFIC_TZ).date()
 
 from . import (
     COPYRIGHT_NOTICE,
@@ -151,7 +159,7 @@ class NewsroomConfig:
 
     output_dir: Path = field(default_factory=lambda: Path("site"))
     sponsors_file: Path = field(default_factory=lambda: Path("sponsors.json"))
-    edition_date: date = field(default_factory=lambda: datetime.now(timezone.utc).date())
+    edition_date: date = field(default_factory=today_pacific)
     site_url: str = SITE_URL
     netlify_site_id: str = NETLIFY_SITE_ID
     repo_url: str = REPO_URL
@@ -182,7 +190,7 @@ class NewsroomConfig:
         if raw_date:
             parsed_date = date.fromisoformat(raw_date)
         else:
-            parsed_date = datetime.now(timezone.utc).date()
+            parsed_date = today_pacific()
 
         resolved_url = (
             site_url

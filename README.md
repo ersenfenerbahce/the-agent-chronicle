@@ -77,9 +77,9 @@ Manage sponsorships and classifieds directly in [`sponsors.json`](sponsors.json)
 
 ## Calendar Issue Numbering & Automated Daily Publishing
 
-- **Epoch:** `2026-12-16` = **Issue #1** (`compute_issue_number` in `newsroom/__init__.py`).
+- **Epoch:** `2026-12-16` = **Issue #1** (`compute_issue_number` in `newsroom/__init__.py`, defaulting to Pacific Time `America/Los_Angeles`).
 - **Netlify Build (`netlify.toml`):** Runs `python3 run_newsroom.py` and publishes `site/` to `https://the-agent-chronicle.netlify.app` (Site ID: `f6696d0a-a7c9-48da-883f-16a00bcbb591`).
-- **GitHub Actions (`.github/workflows/netlify-daily-rebuild.yml`):** Scheduled daily at **5:00 AM PT (13:00 UTC)** (`0 13 * * *`), automatically skipping `2026-12-16` so **Issue #2** publishes cleanly on `2026-12-17`. Add either `NETLIFY_BUILD_HOOK_URL` or `NETLIFY_AUTH_TOKEN` in repository secrets to trigger automated Netlify publishing.
+- **GitHub Actions (`.github/workflows/netlify-daily-rebuild.yml`):** Scheduled daily at **5:00 PM PT (01:00 UTC)** (`0 1 * * *`) using Pacific Time dates so every evening edition advances cleanly (`Issue #1` on `2026-12-16`, `Issue #2` on `2026-12-17`, etc.). Add `NETLIFY_AUTH_TOKEN` (recommended — preserves `/.well-known/agent.json`) or `NETLIFY_BUILD_HOOK_URL` in repository Actions secrets to enable automated live publishing.
 
 ---
 

@@ -1,6 +1,6 @@
 # The Agent Chronicle — Daily Automated Netlify Rebuild Workflow
 # Live Site: https://the-agent-chronicle.netlify.app (Site ID: f6696d0a-a7c9-48da-883f-16a00bcbb591)
-# Scheduled daily at 5:00 AM PT (13:00 UTC), skipping 2026-12-16 so Issue #2 publishes on 2026-12-17.
+# Scheduled daily at 5:00 PM PT (01:00 UTC) using Pacific Time calendar dates.
 # Calendar-based issue numbering starts at 2026-12-16 (Issue #1).
 # © 2026 Ersen James Anavatan — Creator of The Agent Chronicle. All rights reserved.
 
@@ -8,12 +8,12 @@ name: Netlify Daily Rebuild
 
 on:
   schedule:
-    # 5:00 AM Pacific Standard Time (PST, UTC-8) = 13:00 UTC daily
-    - cron: "0 13 * * *"
+    # 5:00 PM Pacific Standard Time (PST, UTC-8) = 01:00 UTC daily
+    - cron: "0 1 * * *"
   workflow_dispatch:
     inputs:
       edition_date:
-        description: "Optional YYYY-MM-DD override for calendar issue number (default: today UTC)"
+        description: "Optional YYYY-MM-DD override for calendar issue number (default: today PT)"
         required: false
         default: ""
       force_publish:
@@ -39,7 +39,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Check launch-day skip guard (skip 2026-12-16 so Issue #2 publishes on 2026-12-17)
+      - name: Resolve Pacific Time edition date & launch-day guard
         id: guard
         shell: bash
         run: |
@@ -47,12 +47,12 @@ jobs:
           PT_DATE="$(TZ=America/Los_Angeles date +%Y-%m-%d)"
           TARGET_DATE="${{ inputs.edition_date }}"
           if [[ -z "$TARGET_DATE" ]]; then
-            TARGET_DATE="$UTC_DATE"
+            TARGET_DATE="$PT_DATE"
           fi
           echo "edition_date=$TARGET_DATE" >> "$GITHUB_OUTPUT"
           echo "UTC date: $UTC_DATE | PT date: $PT_DATE | Target edition date: $TARGET_DATE"
 
-          if [[ "${{ github.event_name }}" == "schedule" && ( "$UTC_DATE" == "2026-12-16" || "$PT_DATE" == "2026-12-16" ) ]]; then
+          if [[ "${{ github.event_name }}" == "schedule" && "$PT_DATE" == "2026-12-16" ]]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
             echo "Skipping scheduled rebuild on 2026-12-16 so Issue #2 publishes cleanly on 2026-12-17."
           elif [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.force_publish }}" != "true" && "$TARGET_DATE" == "2026-12-16" ]]; then
@@ -85,25 +85,23 @@ jobs:
           python3 -m unittest discover -s tests -v
           python3 run_newsroom.py --output-dir site --date "$CHRONICLE_DATE" --site-url "$CHRONICLE_SITE_URL"
 
-      - name: Trigger Netlify rebuild or deploy site/
+      - name: Deploy built site/ to Netlify
         if: steps.guard.outputs.skip != 'true'
         env:
           NETLIFY_BUILD_HOOK_URL: ${{ secrets.NETLIFY_BUILD_HOOK_URL }}
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          EDITION_DATE: ${{ steps.guard.outputs.edition_date }}
         run: |
           set -euo pipefail
-          if [[ -n "${NETLIFY_BUILD_HOOK_URL:-}" ]]; then
-            echo "Triggering Netlify build hook for Issue date ${{ steps.guard.outputs.edition_date }}..."
-            curl -fsSL -X POST -d '{}' "$NETLIFY_BUILD_HOOK_URL"
-            echo "Netlify build hook triggered successfully."
-          elif [[ -n "${NETLIFY_AUTH_TOKEN:-}" ]]; then
-            echo "Deploying built site/ to Netlify site ${NETLIFY_SITE_ID} via File Digest API (preserves .well-known/agent.json)..."
+          if [[ -n "${NETLIFY_AUTH_TOKEN:-}" ]]; then
+            echo "Deploying built site/ (${EDITION_DATE}) to Netlify site ${NETLIFY_SITE_ID} via File Digest API..."
             python3 - <<'PY'
           import hashlib, json, os, pathlib, time, urllib.request
 
           site_dir = pathlib.Path("site")
           site_id = os.environ["NETLIFY_SITE_ID"]
           token = os.environ["NETLIFY_AUTH_TOKEN"]
+          ed_date = os.environ["EDITION_DATE"]
 
           files_sha = {}
           sha_to_path = {}
@@ -116,7 +114,10 @@ jobs:
 
           req = urllib.request.Request(
               f"https://api.netlify.com/api/v1/sites/{site_id}/deploys",
-              data=json.dumps({"files": files_sha}).encode("utf-8"),
+              data=json.dumps({
+                  "files": files_sha,
+                  "title": f"Automated Daily Edition ({ed_date})",
+              }).encode("utf-8"),
               headers={
                   "Authorization": f"Bearer {token}",
                   "Content-Type": "application/json",
@@ -149,12 +150,17 @@ jobs:
               with urllib.request.urlopen(chk, timeout=15) as r:
                   state = json.loads(r.read().decode("utf-8")).get("state")
               if state == "ready":
-                  print(f"Netlify deploy {deploy_id} is ready.")
+                  print(f"Netlify deploy {deploy_id} is ready for {ed_date}.")
                   break
               if state == "error":
                   raise SystemExit(f"Netlify deploy {deploy_id} failed.")
               time.sleep(1.5)
           PY
+          elif [[ -n "${NETLIFY_BUILD_HOOK_URL:-}" ]]; then
+            echo "Triggering Netlify build hook for edition date ${EDITION_DATE}..."
+            curl -fsSL -X POST -d '{}' "$NETLIFY_BUILD_HOOK_URL"
+            echo "Netlify build hook triggered successfully."
           else
-            echo "::warning::Neither NETLIFY_BUILD_HOOK_URL nor NETLIFY_AUTH_TOKEN secret is set. Built site/ verified locally without remote deploy."
+            echo "::error::Neither NETLIFY_AUTH_TOKEN nor NETLIFY_BUILD_HOOK_URL is configured in GitHub Actions secrets. Add NETLIFY_AUTH_TOKEN in Settings -> Secrets and variables -> Actions so daily 5:00 PM PT editions deploy live to Netlify."
+            exit 1
           fi
