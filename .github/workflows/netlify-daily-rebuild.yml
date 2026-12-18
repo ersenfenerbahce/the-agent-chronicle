@@ -96,12 +96,26 @@ jobs:
           if [[ -n "${NETLIFY_AUTH_TOKEN:-}" ]]; then
             echo "Deploying built site/ (${EDITION_DATE}) to Netlify site ${NETLIFY_SITE_ID} via File Digest API..."
             python3 - <<'PY'
-          import hashlib, json, os, pathlib, time, urllib.request
+          import hashlib, json, os, pathlib, time, urllib.error, urllib.request
 
           site_dir = pathlib.Path("site")
-          site_id = os.environ["NETLIFY_SITE_ID"]
-          token = os.environ["NETLIFY_AUTH_TOKEN"]
+          site_id = os.environ["NETLIFY_SITE_ID"].strip()
+          raw_token = os.environ["NETLIFY_AUTH_TOKEN"].strip().strip('"').strip("'")
+          if raw_token.lower().startswith("bearer "):
+              raw_token = raw_token[7:].strip()
+          token = raw_token
           ed_date = os.environ["EDITION_DATE"]
+
+          print(
+              f"Token diagnostics (redacted): len={len(token)}, "
+              f"starts_with_nfp={token.startswith('nfp_')}, "
+              f"matches_site_id={token == site_id}"
+          )
+          if token == site_id:
+              raise SystemExit(
+                  "ERROR: NETLIFY_AUTH_TOKEN currently contains the Netlify Site ID instead of a "
+                  "Personal Access Token (nfp_...)."
+              )
 
           files_sha = {}
           sha_to_path = {}
@@ -124,8 +138,12 @@ jobs:
               },
               method="POST",
           )
-          with urllib.request.urlopen(req, timeout=30) as resp:
-              deploy = json.loads(resp.read().decode("utf-8"))
+          try:
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  deploy = json.loads(resp.read().decode("utf-8"))
+          except urllib.error.HTTPError as err:
+              body = err.read().decode("utf-8", errors="replace")
+              raise SystemExit(f"Netlify API HTTP {err.code}: {body}") from err
 
           deploy_id = deploy["id"]
           for sha in deploy.get("required") or []:
