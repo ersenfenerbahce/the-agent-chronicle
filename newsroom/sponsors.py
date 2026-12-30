@@ -38,6 +38,15 @@ def _safe_http_url(url: str) -> str:
     return ""
 
 
+def _safe_logo_url(url: str) -> str:
+    raw = (url or "").strip()
+    if not raw:
+        return ""
+    if raw.startswith("assets/") and ".." not in raw and not raw.startswith("assets//"):
+        return raw
+    return _safe_http_url(raw)
+
+
 @dataclass(slots=True)
 class SponsorTier:
     """Self-serve advertising pricing tier shown in the Advertise modal."""
@@ -68,6 +77,7 @@ class SponsorCampaign:
     badge: str
     start_date: str
     end_date: str
+    logo_url: str = ""
     tags: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -277,6 +287,7 @@ def load_sponsorships(
                 badge=sanitize_untrusted(str(entry.get("badge") or default_badge), max_chars=24)[0].upper(),
                 start_date=start.isoformat(),
                 end_date=end.isoformat(),
+                logo_url=_safe_logo_url(str(entry.get("logo_url") or "")),
                 tags=[
                     sanitize_untrusted(str(t), max_chars=24)[0]
                     for t in (entry.get("tags") or [])[:4]

@@ -893,6 +893,53 @@ a:hover {
   background: #f6efe0;
 }
 
+.ear-sponsor-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 5px;
+}
+
+.sponsor-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.sponsor-logo {
+  flex: 0 0 auto;
+  object-fit: contain;
+  background: #fffdf8;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 3px;
+}
+
+.sponsor-logo-ear {
+  width: 34px;
+  height: 34px;
+}
+
+.sponsor-logo-box {
+  width: 44px;
+  height: 44px;
+}
+
+.sponsor-logo-classified {
+  width: 32px;
+  height: 32px;
+}
+
+.sponsor-brand-name {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
 .ear-sponsor-cta {
   display: inline-block;
   margin-top: 6px;
@@ -1121,6 +1168,9 @@ a:hover {
   }
   .ear-right {
     text-align: left;
+  }
+  .ear-sponsor-head {
+    justify-content: flex-start;
   }
   .front-grid,
   .lead-body-columns,

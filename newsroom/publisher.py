@@ -10,6 +10,7 @@ from email.utils import format_datetime
 import html
 import json
 from pathlib import Path
+import shutil
 from typing import Any
 import urllib.parse
 import xml.etree.ElementTree as ET
@@ -59,7 +60,7 @@ class BroadsheetPublisherAgent:
 
         written: list[Path] = []
 
-        # 1. Static CSS & JS assets
+        # 1. Static CSS & JS assets + sponsor logos
         css_path = assets_dir / "newspaper.css"
         css_path.write_text(NEWSPAPER_CSS, encoding="utf-8")
         written.append(css_path)
@@ -67,6 +68,18 @@ class BroadsheetPublisherAgent:
         js_path = assets_dir / "newspaper.js"
         js_path.write_text(NEWSPAPER_JS, encoding="utf-8")
         written.append(js_path)
+
+        sponsor_assets_src = self.config.sponsors_file.parent / "assets" / "sponsors"
+        if not sponsor_assets_src.exists():
+            sponsor_assets_src = Path("assets") / "sponsors"
+        if sponsor_assets_src.is_dir():
+            dest_sponsors_dir = assets_dir / "sponsors"
+            dest_sponsors_dir.mkdir(parents=True, exist_ok=True)
+            for asset in sorted(sponsor_assets_src.iterdir()):
+                if asset.is_file() and asset.suffix.lower() in {".png", ".svg", ".jpg", ".jpeg", ".webp"}:
+                    target = dest_sponsors_dir / asset.name
+                    shutil.copy2(asset, target)
+                    written.append(target)
 
         # 2. Broadsheet HTML
         html_path = out_dir / "index.html"
@@ -476,10 +489,20 @@ class BroadsheetPublisherAgent:
     def _render_masthead_ear_sponsor(sponsorships: SponsorshipInventory) -> str:
         ad = sponsorships.masthead_ear
         if ad:
+            logo_html = (
+                f'<img class="sponsor-logo sponsor-logo-ear" src="{_esc(ad.logo_url)}" '
+                f'alt="{_esc(ad.sponsor_name)} logo" loading="lazy">'
+                if ad.logo_url
+                else ""
+            )
             return f"""
         <div class="ear-box ear-right ear-sponsor" role="complementary" aria-label="Masthead Sponsor">
-          <span class="ear-label">{_esc(ad.badge)} &middot; {_esc(ad.sponsor_name)}</span>
-          <p><strong>{_esc(ad.headline)}</strong></p>
+          <span class="ear-label">{_esc(ad.badge)} &middot; MASTHEAD PARTNER</span>
+          <div class="ear-sponsor-head">
+            <span class="sponsor-brand-name">{_esc(ad.sponsor_name)}</span>
+            {logo_html}
+          </div>
+          <p>{_esc(ad.headline)}</p>
           <p><a href="{_esc(ad.cta_url)}" target="_blank" rel="noopener sponsored">{_esc(ad.cta_label)} &rarr;</a></p>
         </div>
             """
@@ -495,11 +518,24 @@ class BroadsheetPublisherAgent:
     def _render_front_page_sponsor_box(sponsorships: SponsorshipInventory) -> str:
         ad = sponsorships.front_page_box
         if ad:
+            logo_html = (
+                f'<img class="sponsor-logo sponsor-logo-box" src="{_esc(ad.logo_url)}" '
+                f'alt="{_esc(ad.sponsor_name)} logo" loading="lazy">'
+                if ad.logo_url
+                else ""
+            )
             return f"""
           <aside class="sponsor-box" aria-label="Front-Page Sponsor Dispatch">
             <div class="sponsor-label-row">
               <span class="sponsor-pill">{_esc(ad.badge)}</span>
               <span>SPONSOR DISPATCH</span>
+            </div>
+            <div class="sponsor-brand-row">
+              {logo_html}
+              <div>
+                <div class="sponsor-brand-name">{_esc(ad.sponsor_name)}</div>
+                <div class="sponsor-byline">{_esc(ad.cta_url.replace('https://', '').replace('http://', '').rstrip('/'))}</div>
+              </div>
             </div>
             <h3 class="sponsor-box-headline">{_esc(ad.headline)}</h3>
             <p class="sponsor-box-copy">{_esc(ad.copy)}</p>
@@ -534,14 +570,23 @@ class BroadsheetPublisherAgent:
             tags_html = "".join(
                 f'<span class="badge badge-protocol">{_esc(t)}</span>' for t in ad.tags
             )
+            logo_html = (
+                f'<img class="sponsor-logo sponsor-logo-classified" src="{_esc(ad.logo_url)}" '
+                f'alt="{_esc(ad.sponsor_name)} logo" loading="lazy">'
+                if ad.logo_url
+                else ""
+            )
             items_html.append(
                 f"""
           <article class="classified-item">
-            <div class="sponsor-label-row" style="margin-bottom:4px;">
+            <div class="sponsor-label-row" style="margin-bottom:6px;">
               <span class="sponsor-pill">{_esc(ad.badge)}</span>
               <span>{_esc(ad.sponsor_name)}</span>
             </div>
-            <h4><a href="{_esc(ad.cta_url)}" target="_blank" rel="noopener sponsored">{_esc(ad.headline)}</a></h4>
+            <div class="sponsor-brand-row" style="margin-bottom:6px;">
+              {logo_html}
+              <h4 style="margin:0;"><a href="{_esc(ad.cta_url)}" target="_blank" rel="noopener sponsored">{_esc(ad.headline)}</a></h4>
+            </div>
             <p>{_esc(ad.copy)}</p>
             <div class="meta-chips" style="margin-top:4px;margin-bottom:8px;">{tags_html}</div>
             <a class="btn-secondary" href="{_esc(ad.cta_url)}" target="_blank" rel="noopener sponsored">{_esc(ad.cta_label)} &rarr;</a>

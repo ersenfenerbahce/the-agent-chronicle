@@ -215,6 +215,7 @@ class SponsorshipsTests(unittest.TestCase):
                     "copy": "Zero-cold-start MCP hosting.",
                     "cta_label": "Try Acme",
                     "cta_url": "https://acme-mcp.example",
+                    "logo_url": "assets/sponsors/acme.png",
                     "badge": "SPONSORED",
                     "start_date": "2026-12-16",
                     "end_date": "2026-12-20",
@@ -228,6 +229,7 @@ class SponsorshipsTests(unittest.TestCase):
                     "copy": "Catch tool-call regressions before production.",
                     "cta_label": "Start Free",
                     "cta_url": "https://evalforge.example",
+                    "logo_url": "../etc/passwd",
                     "badge": "ADVERTISEMENT",
                     "start_date": "2026-12-15",
                     "end_date": "2026-12-22",
@@ -315,6 +317,8 @@ class SponsorshipsTests(unittest.TestCase):
             self.assertIn("MicroVM Sandboxes for Coding Agents", html_text)
             self.assertIn('rel="noopener sponsored"', html_text)
             self.assertIn("https://buy.stripe.com/test_agent_chronicle", html_text)
+            self.assertIn('src="assets/sponsors/acme.png"', html_text)
+            self.assertNotIn("../etc/passwd", html_text)
 
             # Expired, future, and unsafe-URL campaigns are excluded
             self.assertNotIn("EXPIRED_CAMPAIGN_SHOULD_NOT_APPEAR", html_text)
